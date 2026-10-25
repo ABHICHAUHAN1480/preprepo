@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+coverage/
+*.log
+# Regenerate with npm run import:preview
+/question-bank.json
+/content-import-report.json
+.DS_Store

@@ -1,0 +1,10 @@
+import {useEffect,useState,type ReactNode} from 'react';
+import axios from 'axios';
+import {api} from './api';
+export function OwnerAccess({children}:{children:ReactNode}){
+ const [status,setStatus]=useState<{required:boolean;authenticated:boolean}|null>(null),[password,setPassword]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+ async function check(){setError('');try{setStatus((await api.get('/auth/session')).data);}catch{setError('Cannot reach your study server. Check the deployment URL or retry after it wakes up.');}}
+ useEffect(()=>{void check();const expired=()=>setStatus({required:true,authenticated:false});window.addEventListener('isro:sign-in',expired);return()=>window.removeEventListener('isro:sign-in',expired)},[]);
+ if(status?.authenticated)return <>{status.required&&<button className="owner-signout button outline" onClick={async()=>{try{await api.post('/auth/logout');sessionStorage.clear();setStatus({required:true,authenticated:false});}catch{setError('Sign-out failed. Please retry.');}}}>Sign out</button>}{error&&<p role="alert">{error}</p>}{children}</>;
+ return <main className="owner-access"><section className="card"><div className="eyebrow">ISRO CSE PRACTICE LAB</div><h1>Your private study space.</h1>{status?<form onSubmit={async e=>{e.preventDefault();setBusy(true);setError('');try{await api.post('/auth/login',{password});setPassword('');await check();}catch(e){setError(axios.isAxiosError(e)?e.response?.data?.error??'Sign-in failed.':'Sign-in failed.');}finally{setBusy(false);}}}><label htmlFor="owner-password">Owner password</label><input id="owner-password" type="password" autoComplete="current-password" maxLength={256} value={password} onChange={e=>setPassword(e.target.value)} required/><button className="button primary" disabled={busy||!password}>{busy?'Signing in…':'Sign in'}</button></form>:<p role="status">Connecting to your study server…</p>}{error&&<div role="alert" className="alert error">{error} {!status&&<button className="text-link" onClick={check}>Retry connection</button>}</div>}</section></main>;
+}

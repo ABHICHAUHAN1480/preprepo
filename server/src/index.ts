@@ -1,0 +1,13 @@
+import './env.js';
+import mongoose from 'mongoose';
+import { sweepExpired } from './services/sessions.js';
+import { app } from './app.js';
+import {validateDeploymentConfig} from './access.js';
+validateDeploymentConfig();
+if(!process.env.MONGODB_URI)throw new Error('MONGODB_URI is missing. Add it to .env.');
+await mongoose.connect(process.env.MONGODB_URI,{serverSelectionTimeoutMS:8000,dbName:process.env.MONGODB_DB_NAME??'isro_cse_practice_lab'});
+const port=Number(process.env.PORT)||4000;
+const server=app.listen(port,process.env.NODE_ENV==='production'?'0.0.0.0':'127.0.0.1',()=>console.log(`ISRO CSE API listening on http://127.0.0.1:${port}`));
+let sweeping=false;
+const timer=setInterval(async()=>{if(sweeping)return;sweeping=true;try{await sweepExpired()}catch{console.error('Exam expiry sweep failed; API deadline enforcement remains active.')}finally{sweeping=false}},1000);timer.unref();
+for(const signal of ['SIGINT','SIGTERM'] as const)process.on(signal,()=>{clearInterval(timer);server.close(()=>{mongoose.disconnect().then(()=>process.exit(0))});});

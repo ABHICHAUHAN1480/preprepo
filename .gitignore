@@ -1,0 +1,32 @@
+# Dependencies and build/test output (all packages)
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+*.tsbuildinfo
+*.log
+
+# Credentials: commit only the deliberately blank examples
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Provider / operating-system state
+.vercel/
+.DS_Store
+Thumbs.db
+
+# Local originals and historical/private audit evidence
+# Deployable source material lives in server/resources/ and server/content/.
+/resources/
+/.local-archive/
+/reports/
+
+# Reproducible importer output (source Markdown and editorial JSON stay tracked)
+/question-bank.json
+/content-import-report.json
+/server/question-bank.json
+/server/content-import-report.json

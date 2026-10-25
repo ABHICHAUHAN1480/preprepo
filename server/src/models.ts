@@ -1,0 +1,15 @@
+import mongoose, { Schema } from 'mongoose';
+const optionSchema=new Schema({key:{type:String,required:true},text:{type:String,required:true}},{_id:false});
+const questionSchema=new Schema({sourceId:{type:String,required:true,unique:true},fingerprint:{type:String,required:true,unique:true},statement:{type:String,required:true},options:{type:[optionSchema],required:true},correctKey:{type:String,required:true},explanation:{type:String,required:true},takeaway:String,subject:{type:String,index:true},topic:{type:String,index:true},subtopic:String,difficulty:Number,type:String,sourceFile:String,chapter:String,classification:String,reviewReasons:[String],sourceLine:Number,topicBasis:String,provenance:Schema.Types.Mixed,retired:{type:Boolean,default:false}},{timestamps:true});
+questionSchema.index({statement:'text',explanation:'text'});
+questionSchema.index({subject:1,topic:1,difficulty:1});
+export const Question=mongoose.model('Question',questionSchema);
+const answerSchema=new Schema({questionId:{type:Schema.Types.ObjectId,required:true},selectedKey:String,submittedAt:Date,correct:Boolean,timeMs:Number,marked:Boolean},{_id:false});
+const sessionSchema=new Schema({kind:{type:String,enum:['practice','mock'],required:true},mode:String,questionIds:[Schema.Types.ObjectId],answers:[answerSchema],startedAt:{type:Date,default:Date.now},deadline:Date,durationMinutes:Number,submittedAt:Date,score:Number,maxScore:Number,negativeMarks:Number,settings:{correct:Number,incorrect:Number},title:String,shuffle:Boolean,currentIndex:{type:Number,default:0},questionSnapshots:[Schema.Types.Mixed],snapshotOrigin:String,result:Schema.Types.Mixed},{timestamps:true});
+sessionSchema.index({kind:1,submittedAt:1,startedAt:-1});
+sessionSchema.index({kind:1,submittedAt:1,deadline:1});
+export const Session=mongoose.model('Session',sessionSchema);
+const stateSchema=new Schema({questionId:{type:Schema.Types.ObjectId,unique:true,required:true},bookmarked:{type:Boolean,default:false},note:{type:String,default:''},flag:{type:Boolean,default:false},flagReason:String,updatedAt:{type:Date,default:Date.now}});
+export const QuestionState=mongoose.model('QuestionState',stateSchema);
+const reportSchema=new Schema({generatedAt:Date,filesInspected:[String],questionsBySubject:Schema.Types.Mixed,questionsImportedBySubject:Schema.Types.Mixed,totalUnique:Number,totalImported:Number,duplicates:[Schema.Types.Mixed],parsingErrors:[Schema.Types.Mixed],manualReview:[Schema.Types.Mixed]});
+export const ImportReport=mongoose.model('ImportReport',reportSchema);

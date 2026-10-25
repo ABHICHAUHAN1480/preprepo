@@ -1,0 +1,133 @@
+[
+  {
+    "sourceId": "chapters/12_cpp.md#Q22-b6bffcdb44f6",
+    "action": "correct",
+    "reason": "The source treats undefined behavior as guaranteed base-only destruction and therefore keys the assertion/reason item incorrectly.",
+    "changes": {
+      "correctKey": "C",
+      "statement": "Assume ordinary C++17 single-object deletion of a Derived instance through a Base pointer, with no custom deallocation function.\n\n**Assertion (A):** A base class destructor should be declared `virtual` when objects are deleted through base-class pointers.\n**Reason (R):** Without a virtual destructor, `delete basePtr;` runs only the base destructor, skipping the derived destructor.",
+      "explanation": "**Answer: C.** The assertion is true for this polymorphic deletion scenario. The reason is false: deleting the derived object through a base type with a non-virtual destructor has undefined behavior. The language does not guarantee that only the base destructor runs. A and B incorrectly accept the reason; D rejects the valid assertion. A virtual base destructor permits the derived destructor followed by the base destructor.",
+      "takeaway": "Undefined behavior is not a guaranteed destructor trace."
+    },
+    "evidence": [
+      "https://eel.is/c%2B%2Bdraft/expr.delete#3"
+    ]
+  },
+  {
+    "sourceId": "chapters/13_oop.md#Q21-68e9deb5cc5b",
+    "action": "correct",
+    "reason": "Remove the false guarantee that only the base destructor runs.",
+    "changes": {
+      "options": [
+        {
+          "key": "A",
+          "text": "Both destructors run correctly"
+        },
+        {
+          "key": "B",
+          "text": "Undefined behavior; no destructor sequence is guaranteed"
+        },
+        {
+          "key": "C",
+          "text": "Only the Derived destructor runs"
+        },
+        {
+          "key": "D",
+          "text": "Compile error"
+        }
+      ],
+      "explanation": "**Answer: B.** In ordinary single-object deletion, deleting a Derived object through a Base pointer without a virtual base destructor has undefined behavior. A and C promise destructor sequences the language does not guarantee. D incorrectly claims a required compile error. Use a virtual destructor for this deletion pattern.",
+      "takeaway": "A non-virtual base destructor makes ordinary deletion of a derived object through that base pointer undefined."
+    },
+    "evidence": [
+      "https://eel.is/c%2B%2Bdraft/expr.delete#3"
+    ]
+  },
+  {
+    "sourceId": "chapters/11_c.md#Q11-6346fea627a1",
+    "action": "correct",
+    "reason": "The rigorous D key is retained; remove the unsupported claim that a GCC-specific B key is authoritative.",
+    "changes": {
+      "explanation": "**Answer: D.** In C11, separate function executions do not interleave, but their order as function arguments is unspecified. The three calls return 2, 4, and 6 in call order; their positions in the printf argument list are not fixed by the language. A and B are possible orders, not guaranteed outputs. C is impossible because the static variable persists between calls. A compiler observation cannot establish a portable answer.",
+      "takeaway": "Distinguish unspecified argument order from unsequenced side effects within a single expression."
+    },
+    "evidence": [
+      "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf (6.5.2.2 paragraph 10)"
+    ]
+  },
+  {
+    "sourceId": "chapters/05b_cn_qbank.md#Q19-42932ffefc9e",
+    "action": "correct",
+    "reason": "Independent XOR polynomial division gives remainder 011, not 001. The nonzero-remainder B conclusion is unchanged.",
+    "changes": {
+      "statement": "A receiver gets the frame `1101010` and divides by generator `1011`. The remainder is `011` (non-zero). What should it conclude?",
+      "explanation": "**Answer: B.** CRC is an **error-detection** code, not correction. A non-zero remainder means the received bit pattern is not a valid codeword, so at least one bit error is detected; the frame is discarded (and retransmission requested). CRC cannot say *which* bit(s) are wrong.\n\nA is unsafe. C confuses CRC with Hamming (CRC does not locate errors). D is unfounded — a bad remainder signals a corrupted frame, not a bad polynomial.\n\n*Exam takeaway:* Zero remainder ⇒ accept; non-zero ⇒ detect-and-discard. A standard CRC detects all single-bit errors, all odd numbers of bit errors (if `G` has factor `x+1`), all burst errors shorter than the FCS, etc., but corrects none.\n\nAudit calculation: 1101010 XOR 1011000 = 0110010; XOR 0101100 = 0011110; XOR 0010110 = 0001000; XOR 0001011 = 0000011. The remainder is 011."
+    },
+    "evidence": [
+      "Deterministic polynomial-division regression in content.test.ts"
+    ]
+  },
+  {
+    "sourceId": "chapters/02b_dsa_qbank.md#Q5-738eff81dc8d",
+    "action": "correct",
+    "reason": "The source suggests freeing the node before following its next pointer, which can cause a use-after-free.",
+    "changes": {
+      "explanation": "**Answer: B.** `q` points at node 2. `q->next` is node 3, `q->next->next` is node 4. Setting `q->next = q->next->next` bypasses node 3, giving `1→2→4`. For a heap-allocated node, save `old = q->next`, then set `q->next = old->next`, then `free(old)`. Reading `old->next` after freeing old would be invalid. B performs the requested pointer rewiring; it does not itself free memory.\nA only moves the local pointer `q`, leaving the list unchanged. C creates a self/cycle mess. D deletes node 3 but then severs 4, losing the tail.\n*Exam takeaway:* Deletion given the *predecessor* is one pointer splice: `pred->next = pred->next->next`. Guard against `pred->next == NULL`."
+    },
+    "evidence": [
+      "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf (6.2.4 and 7.22.3.3)"
+    ]
+  },
+  {
+    "sourceId": "chapters/11_c.md#Q60-9a525114aa1c",
+    "action": "correct",
+    "reason": "Make the execution-character-set assumption explicit.",
+    "changes": {
+      "statement": "Assume an ASCII execution character set.\n\n```c\nchar c = 'A';\nprintf(\"%d %c\\n\", c, c + 32);\n```"
+    },
+    "evidence": [
+      "ASCII code points A=65 and a=97; arithmetic regression"
+    ]
+  },
+  {
+    "sourceId": "chapters/04b_dbms_qbank.md#Q4-729846d9f71f",
+    "action": "quarantine",
+    "reason": "Options A and D are both true; the source admits the ambiguity.",
+    "evidence": []
+  },
+  {
+    "sourceId": "chapters/04b_dbms_qbank.md#Q2-80ee5ad10df5",
+    "action": "quarantine",
+    "reason": "The source note discloses A and the relational-algebra difference mixes two-attribute pairs with a four-attribute Emp relation. Rewrite the schema and all distractors before grading.",
+    "evidence": []
+  },
+  {
+    "sourceId": "chapters/06_coa.md#Q20-46112619070d",
+    "action": "quarantine",
+    "reason": "Options A and D both affirm the two statements; overlapping answers prevent a unique grade. Also state assumptions about write buffering.",
+    "evidence": []
+  },
+  {
+    "sourceId": "chapters/05b_cn_qbank.md#Q40-50dd720e02c3",
+    "action": "quarantine",
+    "reason": "The claimed general preference and the explanation that byte stuffing breaks with character encodings are unsupported. RFC 1662 defines both octet- and bit-stuffed framing.",
+    "evidence": [
+      "https://www.rfc-editor.org/rfc/rfc1662.html#section-4",
+      "https://www.rfc-editor.org/rfc/rfc1662.html#section-5"
+    ]
+  },
+  {
+    "sourceId": "chapters/11_c.md#Q57-0ea69772d109",
+    "action": "correct",
+    "reason": "The source flattens a multidimensional array through an int pointer beyond its row array bounds. Rewrite with a pointer to the complete row to keep the A answer portable.",
+    "changes": {
+      "statement": "```c\nint a[2][3] = {1, 2, 3, 4, 5, 6};\nint (*p)[3] = a;\nprintf(\"%d %d\\n\", *(*(p + 1) + 1), a[1][1]);\n```",
+      "explanation": "**Answer: A.** `p` points to a row of three integers. `p+1` points to the second row, `*(p+1)` identifies that row, and adding 1 then dereferencing reads its second element: 5. `a[1][1]` also reads 5, so the output is `5 5`. Both accesses stay within the appropriate array bounds. A flat `int *` obtained from `&a[0][0]` must not be advanced past that three-element row (other than its one-past pointer); contiguous storage does not remove the pointer-arithmetic bounds rule.",
+      "takeaway": "Use a pointer to an array row for portable multidimensional pointer arithmetic."
+    },
+    "evidence": [
+      "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf (6.5.6 paragraphs 7–8)",
+      "https://open-std.org/JTC1/SC22/WG14/issues/c99/issue0221.html"
+    ]
+  }
+]

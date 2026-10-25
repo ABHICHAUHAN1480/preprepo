@@ -1,0 +1,4 @@
+{
+  "sourceId": "chapters/03b_os_qbank.md#Q1-eea5dc885854",
+  "statement": "Four processes arrive as below and are scheduled by **FCFS** (non-preemptive).\n\n| Process | Arrival | Burst |\n|---|---|---|\n| P1 | 0 | 5 |\n| P2 | 1 | 3 |\n| P3 | 2 | 8 |\n| P4 | 3 | 6 |\n\nWhat is the **average waiting time**?"
+}

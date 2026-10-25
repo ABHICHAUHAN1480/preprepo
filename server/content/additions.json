@@ -1,0 +1,494 @@
+[
+  {
+    "sourceId": "audit/gaps-2026-10#gap-kmp",
+    "fingerprint": "",
+    "statement": "For KMP matching, let LPS[i] be the length of the longest proper prefix of pattern[0..i] that is also a suffix. What is the LPS array for `ABABCABAB`?",
+    "options": [
+      {
+        "key": "A",
+        "text": "[0,0,1,2,0,1,2,3,4]"
+      },
+      {
+        "key": "B",
+        "text": "[0,0,1,2,3,1,2,3,4]"
+      },
+      {
+        "key": "C",
+        "text": "[0,0,1,2,0,0,1,2,3]"
+      },
+      {
+        "key": "D",
+        "text": "[1,2,3,4,5,6,7,8,9]"
+      }
+    ],
+    "correctKey": "A",
+    "explanation": "The prefix lengths, in order, are 0, 0, 1, 2, 0, 1, 2, 3, 4. At C (index 4), no nonempty prefix ends in C, so the length is 0. At the final B, ABAB is both prefix and suffix. B incorrectly gives a match across C; C loses the A match at index 5; D counts the whole substring, which is not a proper prefix.",
+    "subject": "Data Structures & Algorithms",
+    "topic": "String Matching",
+    "subtopic": "",
+    "difficulty": 3,
+    "type": "application",
+    "sourceFile": "content/additions.json",
+    "chapter": "Focused coverage additions — October 2026",
+    "classification": "original-practice",
+    "reviewReasons": [],
+    "topicBasis": "editorial",
+    "provenance": {
+      "origin": "audit-original",
+      "verificationId": "gap-kmp",
+      "verification": "Deterministic executable cross-check plus authored worked solution; no independent human review",
+      "createdAt": "2026-10-25"
+    }
+  },
+  {
+    "sourceId": "audit/gaps-2026-10#gap-trie",
+    "fingerprint": "",
+    "statement": "Insert `at`, `as`, `bat`, and `bar` into an initially empty ordinary character trie. Count the root, but represent word ends only by flags (no terminal nodes). How many nodes exist?",
+    "options": [
+      {
+        "key": "A",
+        "text": "7"
+      },
+      {
+        "key": "B",
+        "text": "8"
+      },
+      {
+        "key": "C",
+        "text": "9"
+      },
+      {
+        "key": "D",
+        "text": "11"
+      }
+    ],
+    "correctKey": "B",
+    "explanation": "Distinct prefixes are the empty prefix (root), a, at, as, b, ba, bat, bar: 8 nodes. A omits the root. C counts an extra shared-prefix node. D counts every character independently plus the root (2+2+3+3+1), ignoring shared prefixes.",
+    "subject": "Data Structures & Algorithms",
+    "topic": "Tries",
+    "subtopic": "",
+    "difficulty": 2,
+    "type": "numerical",
+    "sourceFile": "content/additions.json",
+    "chapter": "Focused coverage additions — October 2026",
+    "classification": "original-practice",
+    "reviewReasons": [],
+    "topicBasis": "editorial",
+    "provenance": {
+      "origin": "audit-original",
+      "verificationId": "gap-trie",
+      "verification": "Deterministic executable cross-check plus authored worked solution; no independent human review",
+      "createdAt": "2026-10-25"
+    }
+  },
+  {
+    "sourceId": "audit/gaps-2026-10#gap-clock",
+    "fingerprint": "",
+    "statement": "A Clock/second-chance replacement algorithm scans frames cyclically. A reference bit 1 is cleared and skipped; the first frame with bit 0 is replaced. The hand points to page 1. Frames in scan order contain pages [1, 2, 3] with reference bits [1, 0, 1]. Which page is replaced on a fault for page 4?",
+    "options": [
+      {
+        "key": "A",
+        "text": "1"
+      },
+      {
+        "key": "B",
+        "text": "2"
+      },
+      {
+        "key": "C",
+        "text": "3"
+      },
+      {
+        "key": "D",
+        "text": "4"
+      }
+    ],
+    "correctKey": "B",
+    "explanation": "Visit page 1: clear its bit from 1 to 0 and advance. Page 2 already has bit 0, so replace page 2 and stop. A ignores the second chance. C skips the first eligible victim. D is the incoming page, not a resident victim.",
+    "subject": "Operating Systems",
+    "topic": "Page Replacement",
+    "subtopic": "",
+    "difficulty": 2,
+    "type": "application",
+    "sourceFile": "content/additions.json",
+    "chapter": "Focused coverage additions — October 2026",
+    "classification": "original-practice",
+    "reviewReasons": [],
+    "topicBasis": "editorial",
+    "provenance": {
+      "origin": "audit-original",
+      "verificationId": "gap-clock",
+      "verification": "Deterministic executable cross-check plus authored worked solution; no independent human review",
+      "createdAt": "2026-10-25"
+    }
+  },
+  {
+    "sourceId": "audit/gaps-2026-10#gap-mlfq",
+    "fingerprint": "",
+    "statement": "A two-level MLFQ has Q0 (round robin, quantum 2) above Q1 (round robin, quantum 4). New jobs enter Q0. A job exhausting a quantum without finishing moves to Q1. Higher queues preempt lower queues; equal-level arrivals do not preempt. Ignore overhead and priority boosts. P1 arrives at time 0 with CPU burst 5; P2 arrives at time 1 with CPU burst 2. What is the average turnaround time?",
+    "options": [
+      {
+        "key": "A",
+        "text": "3"
+      },
+      {
+        "key": "B",
+        "text": "4"
+      },
+      {
+        "key": "C",
+        "text": "5"
+      },
+      {
+        "key": "D",
+        "text": "5.5"
+      }
+    ],
+    "correctKey": "C",
+    "explanation": "P1 runs in Q0 from 0–2 and has 3 units left. P2 waits from 1–2, then runs from 2–4 and finishes. P1 runs in Q1 from 4–7 and finishes. Turnaround times are 7−0=7 and 4−1=3, giving (7+3)/2=5. A is only P2’s turnaround. B uses P2’s completion time instead of the average turnaround time. D averages completion times (7+4)/2 without subtracting P2’s arrival.",
+    "subject": "Operating Systems",
+    "topic": "CPU Scheduling",
+    "subtopic": "",
+    "difficulty": 3,
+    "type": "numerical",
+    "sourceFile": "content/additions.json",
+    "chapter": "Focused coverage additions — October 2026",
+    "classification": "original-practice",
+    "reviewReasons": [],
+    "topicBasis": "editorial",
+    "provenance": {
+      "origin": "audit-original",
+      "verificationId": "gap-mlfq",
+      "verification": "Deterministic executable cross-check plus authored worked solution; no independent human review",
+      "createdAt": "2026-10-25"
+    }
+  },
+  {
+    "sourceId": "audit/gaps-2026-10#gap-booth",
+    "fingerprint": "",
+    "statement": "Use radix-2 Booth multiplication with 4-bit two’s-complement operands: multiplicand M = −3 and multiplier Q = 5. Start A=0000 and Q₋₁=0. For pair (Q₀,Q₋₁), 01 adds M to A, 10 subtracts M, and 00/11 do nothing; then arithmetically shift the combined register right. After four cycles, what is the 8-bit product A:Q?",
+    "options": [
+      {
+        "key": "A",
+        "text": "00001111"
+      },
+      {
+        "key": "B",
+        "text": "11110000"
+      },
+      {
+        "key": "C",
+        "text": "11110001"
+      },
+      {
+        "key": "D",
+        "text": "11110010"
+      }
+    ],
+    "correctKey": "C",
+    "explanation": "M=1101 and Q=0101. After each operation and arithmetic shift, A Q Q₋₁ is: `0001 1010 1`, `1111 0101 0`, `0001 0010 1`, `1111 0001 0`. Thus A:Q=11110001. Its unsigned value is 241, so its signed value is 241−256=−15, agreeing with (−3)×5. A is +15; B is −16; D is −14. Sign extension during each shift is essential.",
+    "subject": "Computer Organization",
+    "topic": "Integer Arithmetic",
+    "subtopic": "",
+    "difficulty": 3,
+    "type": "code/trace",
+    "sourceFile": "content/additions.json",
+    "chapter": "Focused coverage additions — October 2026",
+    "classification": "original-practice",
+    "reviewReasons": [],
+    "topicBasis": "editorial",
+    "provenance": {
+      "origin": "audit-original",
+      "verificationId": "gap-booth",
+      "verification": "Deterministic executable cross-check plus authored worked solution; no independent human review",
+      "createdAt": "2026-10-25"
+    }
+  },
+  {
+    "sourceId": "audit/gaps-2026-10#gap-division",
+    "fingerprint": "",
+    "statement": "Unsigned restoring division starts A=0 and a 4-bit Q=1101 (13), with divisor M=3. In each of four cycles shift A:Q left, subtract M from A, and set Q₀=1 if the result is nonnegative; otherwise restore A and leave Q₀=0. What are the final decimal quotient and remainder?",
+    "options": [
+      {
+        "key": "A",
+        "text": "3, 4"
+      },
+      {
+        "key": "B",
+        "text": "4, 1"
+      },
+      {
+        "key": "C",
+        "text": "4, 0"
+      },
+      {
+        "key": "D",
+        "text": "5, -2"
+      }
+    ],
+    "correctKey": "B",
+    "explanation": "After shift, trial subtraction and optional restoration in successive cycles, (A,Q) is (1,10), (0,5), (0,10), (1,4), with both values expressed in decimal. The final quotient is Q=4 and remainder A=1: 13=3×4+1 and 0≤1<3. A violates remainder<divisor. C would reconstruct 12. D uses a negative remainder and is not unsigned Euclidean division.",
+    "subject": "Computer Organization",
+    "topic": "Integer Arithmetic",
+    "subtopic": "",
+    "difficulty": 3,
+    "type": "code/trace",
+    "sourceFile": "content/additions.json",
+    "chapter": "Focused coverage additions — October 2026",
+    "classification": "original-practice",
+    "reviewReasons": [],
+    "topicBasis": "editorial",
+    "provenance": {
+      "origin": "audit-original",
+      "verificationId": "gap-division",
+      "verification": "Deterministic executable cross-check plus authored worked solution; no independent human review",
+      "createdAt": "2026-10-25"
+    }
+  },
+  {
+    "sourceId": "audit/gaps-2026-10#gap-hashing",
+    "fingerprint": "",
+    "statement": "An extendible hash table uses the least significant hash bits, identity hash h(k)=k, bucket capacity 2, and global depth 1. Its two buckets have local depth 1: bucket 0 holds [0,2], bucket 1 holds [1]. Insert key 4, splitting only overflowing buckets. How many directory entries and physical buckets exist afterward?",
+    "options": [
+      {
+        "key": "A",
+        "text": "2, 3"
+      },
+      {
+        "key": "B",
+        "text": "4, 4"
+      },
+      {
+        "key": "C",
+        "text": "4, 3"
+      },
+      {
+        "key": "D",
+        "text": "8, 4"
+      }
+    ],
+    "correctKey": "C",
+    "explanation": "The even bucket overflows and its local depth equals global depth 1, so double the directory to 4 entries and split that bucket at local depth 2. Keys 0 and 4 go to suffix 00; key 2 goes to suffix 10. The odd bucket retains local depth 1 and is shared by entries 01 and 11. Thus there are 4 entries but only 3 physical buckets. A misses directory doubling; B duplicates the shared odd bucket; D doubles unnecessarily a second time.",
+    "subject": "DBMS",
+    "topic": "Indexing & Hashing",
+    "subtopic": "",
+    "difficulty": 3,
+    "type": "application",
+    "sourceFile": "content/additions.json",
+    "chapter": "Focused coverage additions — October 2026",
+    "classification": "original-practice",
+    "reviewReasons": [],
+    "topicBasis": "editorial",
+    "provenance": {
+      "origin": "audit-original",
+      "verificationId": "gap-hashing",
+      "verification": "Deterministic executable cross-check plus authored worked solution; no independent human review",
+      "createdAt": "2026-10-25"
+    }
+  },
+  {
+    "sourceId": "audit/gaps-2026-10#gap-crt",
+    "fingerprint": "",
+    "statement": "What is the least nonnegative integer x satisfying x ≡ 2 (mod 3), x ≡ 3 (mod 5), and x ≡ 2 (mod 7)?",
+    "options": [
+      {
+        "key": "A",
+        "text": "8"
+      },
+      {
+        "key": "B",
+        "text": "23"
+      },
+      {
+        "key": "C",
+        "text": "53"
+      },
+      {
+        "key": "D",
+        "text": "68"
+      }
+    ],
+    "correctKey": "B",
+    "explanation": "From x=2+7k and the mod-3 condition, k is divisible by 3. Write k=3t, so x=2+21t. Modulo 5 gives 2+t≡3, hence t≡1 (mod 5). Therefore x=23+105n; the least nonnegative value is 23. Check: remainders are 2,3,2. A fails mod 7 (remainder 1); C fails mod 7 (4); D fails mod 7 (5). Pairwise coprime moduli give one residue class modulo 105.",
+    "subject": "Discrete Mathematics",
+    "topic": "Number Theory",
+    "subtopic": "",
+    "difficulty": 3,
+    "type": "numerical",
+    "sourceFile": "content/additions.json",
+    "chapter": "Focused coverage additions — October 2026",
+    "classification": "original-practice",
+    "reviewReasons": [],
+    "topicBasis": "editorial",
+    "provenance": {
+      "origin": "audit-original",
+      "verificationId": "gap-crt",
+      "verification": "Deterministic executable cross-check plus authored worked solution; no independent human review",
+      "createdAt": "2026-10-25"
+    }
+  },
+  {
+    "sourceId": "audit/gaps-2026-10#gap-inverse",
+    "fingerprint": "",
+    "statement": "What is the multiplicative inverse of 7 modulo 26, expressed between 0 and 25?",
+    "options": [
+      {
+        "key": "A",
+        "text": "3"
+      },
+      {
+        "key": "B",
+        "text": "11"
+      },
+      {
+        "key": "C",
+        "text": "15"
+      },
+      {
+        "key": "D",
+        "text": "19"
+      }
+    ],
+    "correctKey": "C",
+    "explanation": "Euclid: 26=3×7+5, 7=1×5+2, 5=2×2+1. Back-substitute: 1=5−2(7−5)=3×5−2×7=3×26−11×7. Thus the inverse is −11≡15 (mod 26). Check 7×15=105=4×26+1. A gives remainder 21, B gives 25, and D gives 3, so none is an inverse.",
+    "subject": "Discrete Mathematics",
+    "topic": "Number Theory",
+    "subtopic": "",
+    "difficulty": 2,
+    "type": "numerical",
+    "sourceFile": "content/additions.json",
+    "chapter": "Focused coverage additions — October 2026",
+    "classification": "original-practice",
+    "reviewReasons": [],
+    "topicBasis": "editorial",
+    "provenance": {
+      "origin": "audit-original",
+      "verificationId": "gap-inverse",
+      "verification": "Deterministic executable cross-check plus authored worked solution; no independent human review",
+      "createdAt": "2026-10-25"
+    }
+  },
+  {
+    "sourceId": "audit/gaps-2026-10#gap-dag",
+    "fingerprint": "",
+    "statement": "Represent `(a+b)*(a+b)+(a+b)` as an expression DAG. Share identical subexpressions and count only operator nodes; do not perform algebraic rewriting. How many operator nodes are required?",
+    "options": [
+      {
+        "key": "A",
+        "text": "2"
+      },
+      {
+        "key": "B",
+        "text": "3"
+      },
+      {
+        "key": "C",
+        "text": "4"
+      },
+      {
+        "key": "D",
+        "text": "5"
+      }
+    ],
+    "correctKey": "B",
+    "explanation": "Create n1=a+b once. Create n2=n1*n1. Create n3=n2+n1. There are 3 operator nodes. A merges two different operations. C shares only some repeated a+b occurrences. D is the unshared expression-tree count: three inner additions, one multiplication, and one outer addition.",
+    "subject": "Compiler Design",
+    "topic": "Intermediate Code & Optimization",
+    "subtopic": "",
+    "difficulty": 2,
+    "type": "application",
+    "sourceFile": "content/additions.json",
+    "chapter": "Focused coverage additions — October 2026",
+    "classification": "original-practice",
+    "reviewReasons": [],
+    "topicBasis": "editorial",
+    "provenance": {
+      "origin": "audit-original",
+      "verificationId": "gap-dag",
+      "verification": "Deterministic executable cross-check plus authored worked solution; no independent human review",
+      "createdAt": "2026-10-25"
+    }
+  },
+  {
+    "sourceId": "audit/gaps-2026-10#gap-hazard",
+    "fingerprint": "",
+    "statement": "Consider a two-level AND–OR implementation of F=AB + A̅C. Only A changes; B=C=1 remain fixed. Gate delays may differ. Which redundant product term can be added to eliminate the static-1 hazard for this transition without changing the Boolean function?",
+    "options": [
+      {
+        "key": "A",
+        "text": "AC"
+      },
+      {
+        "key": "B",
+        "text": "A̅B"
+      },
+      {
+        "key": "C",
+        "text": "BC"
+      },
+      {
+        "key": "D",
+        "text": "B̅C"
+      }
+    ],
+    "correctKey": "C",
+    "explanation": "When B=C=1, the ideal output is always 1. During an A transition, unequal delays can momentarily make AB and A̅C both 0. BC stays 1 throughout and holds the OR output high. It is redundant: if BC=1, either A=1 makes AB=1 or A=0 makes A̅C=1; if BC=0 it changes nothing. A and B still depend on the changing A and do not bridge both paths independently. D is 0 when B=1 and cannot hold the output high. This argument assumes a single changing input and a two-level realization.",
+    "subject": "Digital Logic",
+    "topic": "Combinational Hazards",
+    "subtopic": "",
+    "difficulty": 3,
+    "type": "application",
+    "sourceFile": "content/additions.json",
+    "chapter": "Focused coverage additions — October 2026",
+    "classification": "original-practice",
+    "reviewReasons": [],
+    "topicBasis": "editorial",
+    "provenance": {
+      "origin": "audit-original",
+      "verificationId": "gap-hazard",
+      "verification": "Deterministic executable cross-check plus authored worked solution; no independent human review",
+      "createdAt": "2026-10-25"
+    }
+  },
+  {
+    "sourceId": "audit/gaps-2026-10#gap-data",
+    "fingerprint": "",
+    "statement": "A lab completed the following test cases. What is the percentage increase in total completions from Day 1 to Day 2?\n\n| Team | Day 1 | Day 2 |\n|---|---:|---:|\n| A | 120 | 150 |\n| B | 80 | 100 |\n| C | 200 | 220 |\n\nChoose the percentage value.",
+    "options": [
+      {
+        "key": "A",
+        "text": "15"
+      },
+      {
+        "key": "B",
+        "text": "17.5"
+      },
+      {
+        "key": "C",
+        "text": "20"
+      },
+      {
+        "key": "D",
+        "text": "25"
+      }
+    ],
+    "correctKey": "B",
+    "explanation": "Day 1 total =120+80+200=400. Day 2 total=150+100+220=470. Increase=70, so percentage increase=(70/400)×100=17.5%. A rounds 70/470 (the wrong baseline) to about 15%. C averages the individual percentage increases (25%,25%,10%) without weighting by Day 1 totals. D uses only Team A or Team B’s rate.",
+    "subject": "Aptitude & Reasoning",
+    "topic": "Data Interpretation",
+    "subtopic": "",
+    "difficulty": 2,
+    "type": "numerical",
+    "sourceFile": "content/additions.json",
+    "chapter": "Focused coverage additions — October 2026",
+    "classification": "original-practice",
+    "reviewReasons": [],
+    "topicBasis": "editorial",
+    "provenance": {
+      "origin": "audit-original",
+      "verificationId": "gap-data",
+      "verification": "Deterministic executable cross-check plus authored worked solution; no independent human review",
+      "createdAt": "2026-10-25"
+    }
+  }
+]
