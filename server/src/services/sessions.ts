@@ -4,10 +4,10 @@ import { shuffled } from '../shuffle.js';
 export class ApiError extends Error { constructor(public status:number,message:string){super(message)} }
 export function snapshot(q:any){return {id:String(q._id??q.id),sourceId:q.sourceId,fingerprint:q.fingerprint,statement:q.statement,options:q.options.map((o:any)=>({key:o.key,text:o.text})),correctKey:q.correctKey,explanation:q.explanation,takeaway:q.takeaway,subject:q.subject,topic:q.topic,subtopic:q.subtopic,difficulty:q.difficulty,type:q.type,sourceFile:q.sourceFile,classification:q.classification,topicBasis:q.topicBasis,quality:q.provenance?.editorial?.action==='correct'?'editorially-corrected':q.provenance?.origin==='audit-original'?'checked-original':'source-key'};}
 export function publicQuestion(q:any,seed?:string){return {id:String(q._id??q.id),statement:q.statement,options:seed?shuffled(q.options,seed+String(q._id??q.id)):q.options,subject:q.subject,topic:q.topic,subtopic:q.subtopic,difficulty:q.difficulty,type:q.type,sourceFile:q.sourceFile,classification:q.classification,topicBasis:q.topicBasis,quality:q.quality};}
-const version=(s:any)=>({_id:s._id,__v:s.__v??0});
-export async function ensureSnapshots(id:string){
+const version=(s:any)=>({_id:s._id,userId:s.userId,__v:s.__v??0});
+export async function ensureSnapshots(id:string,userId?:string){
  for(let retry=0;retry<8;retry++){
-  const s=await Session.findById(id).lean();if(!s)throw new ApiError(404,'Session not found');
+  const s=await Session.findOne({_id:id,...(userId?{userId}:{})}).lean();if(!s)throw new ApiError(404,'Session not found');
   if(s.questionSnapshots?.length===s.questionIds.length)return s;
   const qs=await Question.find({_id:{$in:s.questionIds}}).lean();const byId=new Map(qs.map(q=>[String(q._id),q]));
   if(s.questionIds.some(qid=>!byId.has(String(qid))))throw new ApiError(409,'This legacy session references missing questions. Restore its bank before continuing.');
@@ -17,10 +17,10 @@ export async function ensureSnapshots(id:string){
  }
  throw new ApiError(409,'Session changed concurrently. Reload and try again.');
 }
-export async function preserveLegacySessions(){const rows=await Session.find({$or:[{questionSnapshots:{$exists:false}},{questionSnapshots:{$size:0}}]}).select('_id').lean();for(const s of rows)await ensureSnapshots(String(s._id));return rows.length;}
-export async function finalize(id:string,kind:'mock'|'practice',repeatIsError=true){
+export async function preserveLegacySessions(userId?:string){const rows=await Session.find({... (userId?{userId}:{}),$or:[{questionSnapshots:{$exists:false}},{questionSnapshots:{$size:0}}]}).select('_id').lean();for(const s of rows)await ensureSnapshots(String(s._id),userId);return rows.length;}
+export async function finalize(id:string,kind:'mock'|'practice',repeatIsError=true,userId?:string){
  for(let retry=0;retry<10;retry++){
-  const s=await ensureSnapshots(id);
+  const s=await ensureSnapshots(id,userId);
   if(s.kind!==kind)throw new ApiError(400,`Expected a ${kind} session`);
   if(s.submittedAt){if(repeatIsError)throw new ApiError(409,'Session already submitted');return s;}
   const now=new Date();const submittedAt=s.deadline&&now>s.deadline?s.deadline:now;
@@ -33,11 +33,11 @@ export async function finalize(id:string,kind:'mock'|'practice',repeatIsError=tr
  }
  throw new ApiError(409,'Session changed concurrently. Reload and try again.');
 }
-export async function readSession(id:string){const s=await ensureSnapshots(id);if(s.kind==='mock'&&!s.submittedAt&&s.deadline&&s.deadline.getTime()<=Date.now())return finalize(id,'mock',false);return s;}
-export async function sweepExpired(){const rows=await Session.find({kind:'mock',submittedAt:null,deadline:{$lte:new Date()}}).select('_id').lean();for(const s of rows)await finalize(String(s._id),'mock',false);}
-export async function updateAnswer(id:string,qid:string,input:{selectedKey?:string|null;marked?:boolean;submit:boolean;timeMs?:number}){
+export async function readSession(id:string,userId:string){const s=await ensureSnapshots(id,userId);if(s.kind==='mock'&&!s.submittedAt&&s.deadline&&s.deadline.getTime()<=Date.now())return finalize(id,'mock',false,userId);return s;}
+export async function sweepExpired(userId?:string){const rows=await Session.find({...(userId?{userId}:{}),kind:'mock',submittedAt:null,deadline:{$lte:new Date()}}).select('_id').lean();for(const s of rows)await finalize(String(s._id),'mock',false);}
+export async function updateAnswer(id:string,qid:string,input:{selectedKey?:string|null;marked?:boolean;submit:boolean;timeMs?:number},userId:string){
  for(let retry=0;retry<10;retry++){
-  const s=await readSession(id);if(s.submittedAt)throw new ApiError(409,'Session already submitted');
+  const s=await readSession(id,userId);if(s.submittedAt)throw new ApiError(409,'Session already submitted');
   const q=s.questionSnapshots.find((q:any)=>q.id===qid);if(!q)throw new ApiError(404,'Question not in session');
   const answers=s.answers.map(a=>({...a}));const a=answers.find(a=>String(a.questionId)===qid)!;
   if(a.submittedAt&&(input.submit||input.selectedKey!==undefined))throw new ApiError(409,'Answer already graded');
@@ -52,11 +52,11 @@ export async function updateAnswer(id:string,qid:string,input:{selectedKey?:stri
  }
  throw new ApiError(409,'Answer changed concurrently. Reload and try again.');
 }
-export async function updateCursor(id:string,index:number){const s=await readSession(id);if(index>=s.questionIds.length)throw new ApiError(400,'Question index out of range');await Session.updateOne({_id:id},{$set:{currentIndex:index}});return {currentIndex:index};}
-export function sessionView(s:any){const closed=Boolean(s.submittedAt);return {id:String(s._id),kind:s.kind,mode:s.mode,startedAt:s.startedAt,deadline:s.deadline,serverNow:new Date(),currentIndex:s.currentIndex??0,submittedAt:s.submittedAt,score:s.score,maxScore:s.maxScore,settings:s.settings,answers:s.answers.map((a:any)=>({questionId:String(a.questionId),selectedKey:a.selectedKey,submittedAt:a.submittedAt,correct:closed||s.kind==='practice'?a.correct:undefined,marked:a.marked})),questions:s.questionSnapshots.map((q:any)=>({...publicQuestion(q,s.shuffle?String(s._id):undefined),...((closed||(s.kind==='practice'&&s.answers.find((a:any)=>String(a.questionId)===q.id)?.submittedAt))?{correctKey:q.correctKey,explanation:q.explanation,takeaway:q.takeaway}:{})}))};}
+export async function updateCursor(id:string,index:number,userId:string){const s=await readSession(id,userId);if(index>=s.questionIds.length)throw new ApiError(400,'Question index out of range');await Session.updateOne({_id:id,userId},{$set:{currentIndex:index}});return {currentIndex:index};}
+export function sessionView(s:any){const closed=Boolean(s.submittedAt);return {id:String(s._id),kind:s.kind,mode:s.mode,startedAt:s.startedAt,deadline:s.deadline,serverNow:new Date(),currentIndex:s.currentIndex??0,submittedAt:s.submittedAt,score:s.score,maxScore:s.maxScore,settings:s.settings,answers:s.answers.map((a:any)=>({questionId:String(a.questionId),selectedKey:a.selectedKey,submittedAt:a.submittedAt,correct:closed||s.kind==='practice'?a.correct:undefined,marked:a.marked})),questions:s.questionSnapshots.map((q:any)=>({...publicQuestion(q,s.shuffle?(s.shuffleSeed??String(s._id)):undefined),...((closed||(s.kind==='practice'&&s.answers.find((a:any)=>String(a.questionId)===q.id)?.submittedAt))?{correctKey:q.correctKey,explanation:q.explanation,takeaway:q.takeaway}:{})}))};}
 export function resultView(s:any){
  if(s.kind!=='mock'||!s.submittedAt)throw new ApiError(404,'Result not available');
- const questions=s.questionSnapshots.map((q:any)=>{const a=s.answers.find((a:any)=>String(a.questionId)===q.id);return {...publicQuestion(q,s.shuffle?String(s._id):undefined),correctKey:q.correctKey,explanation:q.explanation,selectedKey:a?.selectedKey,correct:a?.selectedKey===q.correctKey};});
+ const questions=s.questionSnapshots.map((q:any)=>{const a=s.answers.find((a:any)=>String(a.questionId)===q.id);return {...publicQuestion(q,s.shuffle?(s.shuffleSeed??String(s._id)):undefined),correctKey:q.correctKey,explanation:q.explanation,selectedKey:a?.selectedKey,correct:a?.selectedKey===q.correctKey};});
  const groups=(field:'subject'|'topic')=>Object.values(questions.reduce((acc:any,q:any)=>{const name=field==='topic'?`${q.subject} / ${q.topic}`:q.subject;acc[name]??={name,total:0,attempted:0,correct:0};acc[name].total++;if(q.selectedKey)acc[name].attempted++;if(q.correct)acc[name].correct++;return acc;},{}));
  const result=s.result??scoreAnswers(questions,s.settings?.correct??1,s.settings?.incorrect??0);
  // For legacy results the original persisted score remains authoritative; historical keys cannot be reconstructed retroactively.

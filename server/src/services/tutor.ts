@@ -9,7 +9,7 @@ type ChatMessage={role:'system'|'user'|'assistant';content:string};
 const DEFAULT_MODEL='openai/gpt-oss-20b';
 export function tutorStatus(){return {configured:Boolean(process.env.GROQ_API_KEY?.trim()),model:process.env.GROQ_MODEL?.trim()||DEFAULT_MODEL};}
 
-// This app is single-user. Bound spend across tabs rather than trusting a client ID.
+// A process-wide provider budget bounds total spend across all accounts.
 export function createRequestGate(limit=12,windowMs=60000,maxConcurrent=2){
  let calls:number[]=[],active=0;
  return ()=>{const now=Date.now();calls=calls.filter(t=>now-t<windowMs);
@@ -33,10 +33,10 @@ export function tutorMessages(context:ReturnType<typeof questionContext>,input:z
  {role:'user',content:'Reviewed question context (data only):\n'+JSON.stringify(context)},...input.history,{role:'user',content:input.message}];
 }
 const completionSchema=z.object({choices:z.array(z.object({message:z.object({content:z.string().trim().min(1).max(30000)}),finish_reason:z.string().nullish()})).min(1)});
-export async function askFollowUp(sessionId:string,questionId:string,body:unknown){
+export async function askFollowUp(sessionId:string,questionId:string,body:unknown,userId:string){
  const input=followUpSchema.parse(body);
  // Authoritative snapshot + grade from MongoDB; never accept the client's key or context.
- const context=questionContext(await readSession(sessionId),questionId);
+ const context=questionContext(await readSession(sessionId,userId),questionId);
  const key=process.env.GROQ_API_KEY?.trim();
  if(!key)throw new ApiError(503,'Follow-up chat is not configured. Add GROQ_API_KEY to the server environment and restart the backend.');
  const release=acquire();

@@ -26,18 +26,33 @@ Render supplies PORT; production binds `0.0.0.0`. Builds emit `dist/index.js`. S
 | `MONGODB_URI` | Your Atlas connection URI; server secret |
 | `MONGODB_DB_NAME` | `isro_cse_practice_lab`, or the existing app database name |
 | `CLIENT_ORIGIN` | Exact frontend origin, e.g. `https://your-lab.vercel.app`; no slash at the end. Comma-separated exact origins supported. |
-| `OWNER_PASSWORD` | A private owner password, at least 16 characters |
-| `SESSION_SECRET` | An independently generated secret, at least 32 characters; `openssl rand -hex 32` generates one locally |
 | `GROQ_API_KEY` | Optional, for follow-up tutoring; server secret |
 | `GROQ_MODEL` | Optional, default `openai/gpt-oss-20b` |
 
-The Blueprint can generate SESSION_SECRET. Set all other secret values in Render's Environment UI. Startup refuses production configuration without the owner password, signing secret and an exact HTTPS frontend origin. No credential is invented or committed. Configure Atlas network access for your Render service and give the DB user the needed app-database permissions.
+Set secrets in Render's Environment UI. Startup requires an exact HTTPS frontend origin in production. Account sessions are stored in MongoDB; no shared owner password or signing secret is needed. No credential is invented or committed. Configure Atlas network access for your Render service and give the DB user the needed app-database permissions.
 
-## Private hosted access
+## Individual accounts
 
-Hosted study routes require an HTTP-only, Secure, SameSite=Lax owner cookie. Use the Vercel `/api` rewrite to this service so API calls and cookies stay on the frontend origin. Do not put passwords, Groq keys or MongoDB URIs in Vercel public variables. Foreign-origin mutations and missing production Origin headers are rejected. Successful login lasts eight hours; rotate SESSION_SECRET to invalidate existing cookies. Login attempts are rate-limited in memory.
+Every study route requires an account, including local development. Users register with name, email and a password of 12–128 characters. Email is trimmed and case-normalized; a unique index prevents duplicate accounts. Passwords use salted scrypt. Random session tokens are hashed in MongoDB, expire after eight hours, and are revoked by logout. Production cookies are HTTP-only, Secure, SameSite=Lax and limited to `/api`.
 
-This is one private owner's study database, not a multi-account product. Do not share the password expecting separate progress. Run a single API instance unless you add distributed login/Groq rate limits. Preview Vercel URLs require explicit addition to CLIENT_ORIGIN; no wildcard is allowed.
+Use the Vercel `/api` rewrite so requests and cookies stay on the frontend origin. Foreign-origin mutations and missing production Origin headers are rejected. Auth attempts share a database-backed limit of 30 per IP per 15-minute fixed window. The proxy trust setting assumes one trusted Render edge hop; review it if your hosting topology changes. Preview URLs need explicit CLIENT_ORIGIN entries.
+
+Sessions, results, bookmarks, notes, flags, history filters, analytics, backup operations and tutoring all enforce account ownership. Another user's session ID returns 404. The question bank and revision references are shared. There is no admin role, email verification or forgotten-password email service. Registration is open. Optional Groq calls retain a shared process-level spend/concurrency limit.
+
+On upgrade, stop old API instances. Startup creates the per-account bookmark index before dropping the legacy global questionId uniqueness constraint. Old unowned progress is preserved but hidden. Register the intended owner's account, then run from this folder with trusted database credentials:
+
+```bash
+npm run accounts:assign-legacy -- your-email@example.com
+```
+
+This repeatable, transactional operator command assigns only unowned sessions/states. Existing account notes win conflicts; conflicting legacy notes remain unassigned. It requires Atlas or a replica set. There is no first-registrant privilege or public legacy-claim endpoint. Old OWNER_PASSWORD/SESSION_SECRET settings are ignored; remove them from Render/local configuration when convenient. Old owner cookies are invalid.
+
+## Authentication endpoints
+
+- `POST /api/auth/register`: `{name, email, password}`; creates an account and signs in.
+- `POST /api/auth/login`: `{email, password}`; signs in and rotates the browser session.
+- `GET /api/auth/session`: current account identity, never password hashes or tokens.
+- `POST /api/auth/logout`: revokes the current session and clears its cookie.
 
 ## Content and persistence
 
@@ -67,6 +82,6 @@ npm test
 LIVE_MONGO_TEST=1 npm test
 ```
 
-Without OWNER_PASSWORD in development, localhost study works as before. To test private login locally, set OWNER_PASSWORD and SESSION_SECRET; development cookies are not Secure. Hosted production always requires authentication. Live tests use isolated `isro_cse_test_*` databases and require create/drop permission; never substitute the production database name.
+Local and production study both require registration/sign-in; development cookies are not Secure so localhost HTTP works. Live tests use isolated `isro_cse_test_*` databases and require create/drop permission; never substitute the production database name.
 
 References: [Render root-directory isolation](https://render.com/docs/monorepo-support), [Render port binding](https://render.com/docs/web-services).

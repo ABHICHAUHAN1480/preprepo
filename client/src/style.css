@@ -35,8 +35,10 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 :root[data-theme=dark] .follow-up-message.user { background:#263c34; }
 :root[data-theme=dark] .follow-up-disclosure,:root[data-theme=dark] .follow-up-actions small { color:#a5c0b1; }
 @media print { .follow-up { display:none!important; } }
-.owner-access { min-height:100vh; display:grid; place-items:center; padding:20px; }
-.owner-access>.card { width:min(100%,440px); }
-.owner-access form { display:grid; gap:16px; }
-.owner-signout { position:fixed; right:20px; bottom:16px; z-index:40; }
-@media print { .owner-signout { display:none!important; } }
+.account-access { min-height:100vh; display:grid; place-items:center; padding:20px; }
+.account-access>.card { width:min(100%,440px); }
+.account-access form { display:grid; gap:16px; }
+
+.account-bar{display:flex;justify-content:flex-end;align-items:center;gap:.8rem;padding:.5rem 1.25rem;border-bottom:1px solid #d5e2dc;font-size:.875rem}.account-bar span{max-width:12rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.account-bar .button{padding:.35rem .75rem}
+
+@media print{.account-bar{display:none}}

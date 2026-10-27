@@ -17,10 +17,6 @@ services:
         value: isro_cse_practice_lab
       - key: CLIENT_ORIGIN
         sync: false
-      - key: OWNER_PASSWORD
-        sync: false
-      - key: SESSION_SECRET
-        generateValue: true
       - key: GROQ_API_KEY
         sync: false
       - key: GROQ_MODEL

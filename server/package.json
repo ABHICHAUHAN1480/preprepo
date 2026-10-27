@@ -12,7 +12,8 @@
     "start": "node dist/index.js",
     "import": "node --import tsx src/import.ts",
     "import:preview": "node --import tsx src/import.ts --preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "accounts:assign-legacy": "node --import tsx src/assign-legacy.ts"
   },
   "dependencies": {
     "cors": "^2.8.5",

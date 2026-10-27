@@ -1,4 +1,7 @@
-import { describe,it,expect } from 'vitest';
+// These isolated route tests mock only the authenticated principal; real account
+// and authorization behavior is covered by the MongoDB integration suite.
+vi.mock('./access.js',async(importOriginal)=>({...await importOriginal<typeof import('./access.js')>(),requireUser:(_req:any,res:any,next:any)=>{res.locals.user={id:'000000000000000000000099'};next();}}));
+import { describe,it,expect,vi } from 'vitest';
 import request from 'supertest';
 import { app, publicQuestion } from './app.js';
 

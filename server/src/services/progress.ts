@@ -11,23 +11,23 @@ export function evidence(questions:any[],sessions:any[]){
  const weak=[...topics].filter(([,v])=>v.unique>=5&&v.correct/v.unique<0.6);
  return {attempts,byQuestion,qMap,topics,weak};
 }
-export async function history(){const [sessions,questions]=await Promise.all([Session.find().lean(),Question.find(availableFilter).select('subject topic').lean()]);const e=evidence(questions,sessions);return {...e,ids:new Set(e.byQuestion.keys()),incorrect:new Set([...e.byQuestion].filter(([,a])=>!a.at(-1)!.correct).map(([id])=>id))};}
-export async function eligible(filter:Filter){
+export async function history(userId:string){const [sessions,questions]=await Promise.all([Session.find({userId}).lean(),Question.find(availableFilter).select('subject topic').lean()]);const e=evidence(questions,sessions);return {...e,ids:new Set(e.byQuestion.keys()),incorrect:new Set([...e.byQuestion].filter(([,a])=>!a.at(-1)!.correct).map(([id])=>id))};}
+export async function eligible(filter:Filter,userId:string){
  const query:any={...availableFilter};if(filter.subject)query.subject=filter.subject;if(filter.subjects?.length)query.subject={$in:filter.subjects};if(filter.topic)query.topic=filter.topic;if(filter.subtopic)query.subtopic=filter.subtopic;if(filter.difficulty)query.difficulty=filter.difficulty;if(filter.source)query.sourceFile=filter.source;
  // Search stems only; searching explanations can disclose the key before submission.
  if(filter.search)query.statement={$regex:filter.search.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),$options:'i'};
- if(['bookmarked','revision'].includes(filter.mode??'')){const states=await QuestionState.find({bookmarked:true}).lean();const ids=states.map(s=>String(s.questionId));if(filter.mode==='revision'){const h=await history();ids.push(...h.ids);}query._id={$in:[...new Set(ids)]};}
+ if(['bookmarked','revision'].includes(filter.mode??'')){const states=await QuestionState.find({userId,bookmarked:true}).lean();const ids=states.map(s=>String(s.questionId));if(filter.mode==='revision'){const h=await history(userId);ids.push(...h.ids);}query._id={$in:[...new Set(ids)]};}
  if(filter.mode==='incorrect'){
-  if(filter.fromSession){const s=await readSession(filter.fromSession);if(!s.submittedAt)throw new ApiError(400,'Finish the source session before retrying');query._id={$in:s.answers.filter(a=>a.correct===false&&a.submittedAt).map(a=>a.questionId)};}
-  else query._id={$in:[...(await history()).incorrect]};
+  if(filter.fromSession){const s=await readSession(filter.fromSession,userId);if(!s.submittedAt)throw new ApiError(400,'Finish the source session before retrying');query._id={$in:s.answers.filter(a=>a.correct===false&&a.submittedAt).map(a=>a.questionId)};}
+  else query._id={$in:[...(await history(userId)).incorrect]};
  }
- if(filter.mode==='unanswered')query._id={$nin:[...(await history()).ids]};
- if(filter.mode==='weak'){const h=await history();const weak=h.weak.map(([,v])=>({subject:v.subject,topic:v.topic}));query.$and=[{$or:weak.length?weak:[{_id:{$in:[]}}]}];}
+ if(filter.mode==='unanswered')query._id={$nin:[...(await history(userId)).ids]};
+ if(filter.mode==='weak'){const h=await history(userId);const weak=h.weak.map(([,v])=>({subject:v.subject,topic:v.topic}));query.$and=[{$or:weak.length?weak:[{_id:{$in:[]}}]}];}
  return query;
 }
-export async function analytics(){
- await sweepExpired();
- const [questions,sessions,states]=await Promise.all([Question.find(availableFilter).lean(),Session.find().lean(),QuestionState.find({bookmarked:true}).lean()]);
+export async function analytics(userId:string){
+ await sweepExpired(userId);
+ const [questions,sessions,states]=await Promise.all([Question.find(availableFilter).lean(),Session.find({userId}).lean(),QuestionState.find({userId,bookmarked:true}).lean()]);
  const {attempts,byQuestion,qMap,weak}=evidence(questions,sessions);
  const first=[...byQuestion.values()].map(a=>a[0]),correct=attempts.filter(a=>a.correct).length,firstCorrect=first.filter(a=>a.correct).length;
  const percent=(n:number,d:number)=>d?Math.round(100*n/d):0;
