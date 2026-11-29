@@ -6,7 +6,7 @@ This directory is independently deployable: package.json, lockfile, index.html, 
 
 1. Import the repository and set **Root Directory** to `client` (or `.` if this folder is its own repository).
 2. Select **Vite**, Install Command `npm ci`, Build Command `npm run build`, Output Directory `dist`.
-3. In this directory's `vercel.json`, replace `https://YOUR-RENDER-SERVICE.onrender.com` with the actual Render API origin. Keep `/api/:path*` on the destination. The placeholder must be replaced before deployment.
+3. In this directory's `vercel.json`, point the `/api/:path*` rewrite at your Render API origin (currently `https://preprepo.onrender.com`). Keep `/api/:path*` on the destination.
 4. Keep `VITE_API_BASE_URL=/api` (the default). The rewrite forwards `/api/*` to Render; React Router paths fall back to index.html. It also keeps the account login cookie on the Vercel origin, avoiding third-party-cookie problems.
 5. Set the exact Vercel origin in the Render server's `CLIENT_ORIGIN`. Open the frontend, create your individual account and sign in.
 
@@ -19,6 +19,7 @@ Do not point VITE_API_BASE_URL directly at a different site for the recommended 
 ```bash
 npm ci
 npm run dev
+npm run typecheck
 npm run build
 npm run preview
 npm test
