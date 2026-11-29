@@ -6,7 +6,7 @@ import { shuffled } from './shuffle.js';
 
 const report=parseResources(resourceRoot);
 describe('actual handbook import',()=>{
- it('finds the chapter question banks and does not invent answers',()=>{expect(report.filesInspected.length).toBeGreaterThan(20);expect(report.totalUnique).toBeGreaterThan(600);expect(report.questions.every(q=>q.sourceFile.startsWith('chapters/'))).toBe(true);expect(report.questions.some(q=>q.classification==='paraphrased-pyq')).toBe(true);expect(report.questions.every(q=>q.classification!=='official-pyq')).toBe(true)});
+ it('finds the chapter question banks and does not invent answers',()=>{expect(report.filesInspected.length).toBeGreaterThan(20);expect(report.totalUnique).toBeGreaterThan(600);expect(report.questions.every(q=>q.sourceFile.startsWith('chapters/'))).toBe(true);expect(report.questions.some(q=>q.classification==='paraphrased-pyq')).toBe(true);expect(report.questions.every(q=>(q.classification as string)!=='official-pyq')).toBe(true)});
  it('maps options to explicit source answer keys and flags ambiguity',()=>{const first=report.questions.find(q=>q.sourceId.startsWith('chapters/02b_dsa_qbank.md#Q1-'))!;expect(first.options.map(x=>x.key)).toEqual(['A','B','C','D']);expect(first.correctKey).toBe('C');expect(first.explanation).toContain('2056');expect(report.manualReview.some(x=>x.reasons.includes('Ambiguous multiple-correct answer'))).toBe(true)});
  it('deduplicates reproducibly',()=>{const second=parseResources(resourceRoot);expect(second.totalUnique).toBe(report.totalUnique);expect(second.questions.map(q=>q.fingerprint)).toEqual(report.questions.map(q=>q.fingerprint));expect(new Set(report.questions.map(q=>q.fingerprint)).size).toBe(report.totalUnique)});
 });

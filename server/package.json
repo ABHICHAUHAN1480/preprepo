@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "node --watch --import tsx src/index.ts",
     "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc -p tsconfig.test.json",
     "start": "node dist/index.js",
     "import": "node --import tsx src/import.ts",
     "import:preview": "node --import tsx src/import.ts --preview",
@@ -27,6 +28,7 @@
     "@types/express": "^5.0.5",
     "@types/node": "^24.10.1",
     "@types/supertest": "^6.0.3",
+    "mongodb-memory-server": "~11.3.0",
     "supertest": "^7.1.4",
     "tsx": "^4.20.6",
     "typescript": "^5.9.3",

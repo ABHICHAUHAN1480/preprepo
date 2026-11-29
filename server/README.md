@@ -28,6 +28,8 @@ Render supplies PORT; production binds `0.0.0.0`. Builds emit `dist/index.js`. S
 | `CLIENT_ORIGIN` | Exact frontend origin, e.g. `https://your-lab.vercel.app`; no slash at the end. Comma-separated exact origins supported. |
 | `GROQ_API_KEY` | Optional, for follow-up tutoring; server secret |
 | `GROQ_MODEL` | Optional, default `openai/gpt-oss-20b` |
+| `GROQ_USER_HOURLY_LIMIT` | Optional, follow-ups per account per hour (default `30`) |
+| `GROQ_DAILY_LIMIT` | Optional, follow-ups per API process per UTC day, for all accounts combined (default `1000`) |
 
 Set secrets in Render's Environment UI. Startup requires an exact HTTPS frontend origin in production. Account sessions are stored in MongoDB; no shared owner password or signing secret is needed. No credential is invented or committed. Configure Atlas network access for your Render service and give the DB user the needed app-database permissions.
 
@@ -37,7 +39,9 @@ Every study route requires an account, including local development. Users regist
 
 Use the Vercel `/api` rewrite so requests and cookies stay on the frontend origin. Foreign-origin mutations and missing production Origin headers are rejected. Auth attempts share a database-backed limit of 30 per IP per 15-minute fixed window. The proxy trust setting assumes one trusted Render edge hop; review it if your hosting topology changes. Preview URLs need explicit CLIENT_ORIGIN entries.
 
-Sessions, results, bookmarks, notes, flags, history filters, analytics, backup operations and tutoring all enforce account ownership. Another user's session ID returns 404. The question bank and revision references are shared. There is no admin role, email verification or forgotten-password email service. Registration is open. Optional Groq calls retain a shared process-level spend/concurrency limit.
+Sessions, results, bookmarks, notes, flags, history filters, analytics, the review queue, backup operations and tutoring all enforce account ownership. Another user's session ID returns 404. The question bank and revision references are shared. There is no admin role, email verification or forgotten-password email service. Registration is open.
+
+Groq follow-ups have several budgets. Each account gets 30 per hour and one request at a time. Each API process allows 1,000 per UTC day, 12 per minute and 2 concurrent requests, shared by all accounts. Each request is capped at 2,048 completion tokens and a 25-second timeout. Client-supplied chat history is trimmed to the newest 12,000 characters before it is sent. Request bodies are limited to 256 KB, except `/api/restore` (5 MB).
 
 On upgrade, stop old API instances. Startup creates the per-account bookmark index before dropping the legacy global questionId uniqueness constraint. Old unowned progress is preserved but hidden. Register the intended owner's account, then run from this folder with trusted database credentials:
 
@@ -53,6 +57,12 @@ This repeatable, transactional operator command assigns only unowned sessions/st
 - `POST /api/auth/login`: `{email, password}`; signs in and rotates the browser session.
 - `GET /api/auth/session`: current account identity, never password hashes or tokens.
 - `POST /api/auth/logout`: revokes the current session and clears its cookie.
+
+## Study features
+
+- `GET /api/review` returns the Leitner spaced-repetition queue: due count, box distribution, an 8-day forecast and the most overdue items. Practice sessions accept `mode: "review"` to draw due questions, most overdue first. The queue is derived from graded attempts, so no new collection or migration is needed.
+- `GET /api/analytics/topics` returns per-topic accuracy, latest-answer accuracy, average practice time, coverage and 12-week trends, sorted weakest first.
+- `GET /api/analytics` now also includes a `review` summary for the dashboard.
 
 ## Content and persistence
 
@@ -76,12 +86,13 @@ Expired mocks are finalized by the running worker or the next relevant API reque
 npm ci
 # Copy .env.example to .env only if .env does not already exist, then configure MongoDB.
 npm run dev
+npm run typecheck
 npm run build
 npm start
-npm test
-LIVE_MONGO_TEST=1 npm test
+npm test                     # unit tests plus integration tests on an in-memory MongoDB replica set
+LIVE_MONGO_TEST=1 npm test   # run the integration tests against your own MONGODB_URI instead
 ```
 
-Local and production study both require registration/sign-in; development cookies are not Secure so localhost HTTP works. Live tests use isolated `isro_cse_test_*` databases and require create/drop permission; never substitute the production database name.
+Local and production study both require registration and sign-in. Development cookies are not Secure, so localhost HTTP works. `npm test` starts a throwaway in-memory replica set through `mongodb-memory-server`; the first run downloads a MongoDB binary, and offline local runs skip the integration suite with a warning. With `LIVE_MONGO_TEST=1`, tests use isolated `isro_cse_test_*` databases and need create and drop permission. Never substitute the production database name.
 
 References: [Render root-directory isolation](https://render.com/docs/monorepo-support), [Render port binding](https://render.com/docs/web-services).

@@ -1,8 +1,11 @@
 import { Question, QuestionState, Session } from '../models.js';
 import { ApiError, readSession, sweepExpired } from './sessions.js';
+import { reviewSummary } from './review.js';
+import { topicInsights } from './insights.js';
 export const availableFilter={reviewReasons:{$size:0},retired:{$ne:true}};
 export type Filter={subject?:string;subjects?:string[];topic?:string;subtopic?:string;difficulty?:number;source?:string;search?:string;mode?:string;fromSession?:string};
-export function collectAttempts(sessions:any[]){return sessions.flatMap(s=>(s.kind==='mock'&&!s.submittedAt)?[]:s.answers.filter((a:any)=>a.submittedAt&&a.selectedKey&&typeof a.correct==='boolean').map((a:any)=>({id:String(a.questionId),correct:a.correct,at:new Date(a.submittedAt),kind:s.kind}))).sort((a,b)=>+a.at-+b.at||a.id.localeCompare(b.id));}
+export type Attempt={id:string;correct:boolean;at:Date;kind:'practice'|'mock';marked:boolean;timeMs?:number};
+export function collectAttempts(sessions:any[]):Attempt[]{return sessions.flatMap(s=>(s.kind==='mock'&&!s.submittedAt)?[]:s.answers.filter((a:any)=>a.submittedAt&&a.selectedKey&&typeof a.correct==='boolean').map((a:any)=>({id:String(a.questionId),correct:a.correct,at:new Date(a.submittedAt),kind:s.kind,marked:Boolean(a.marked),timeMs:s.kind==='practice'&&typeof a.timeMs==='number'&&a.timeMs>0?a.timeMs:undefined}))).sort((a:Attempt,b:Attempt)=>+a.at-+b.at||a.id.localeCompare(b.id));}
 export function evidence(questions:any[],sessions:any[]){
  const attempts=collectAttempts(sessions),byQuestion=new Map<string,typeof attempts>();
  for(const a of attempts){const rows=byQuestion.get(a.id)??[];rows.push(a);byQuestion.set(a.id,rows);}
@@ -22,12 +25,13 @@ export async function eligible(filter:Filter,userId:string){
   else query._id={$in:[...(await history(userId)).incorrect]};
  }
  if(filter.mode==='unanswered')query._id={$nin:[...(await history(userId)).ids]};
+ if(filter.mode==='review'){const h=await history(userId);query._id={$in:reviewSummary(h.attempts,[...h.qMap.values()]).dueIds};}
  if(filter.mode==='weak'){const h=await history(userId);const weak=h.weak.map(([,v])=>({subject:v.subject,topic:v.topic}));query.$and=[{$or:weak.length?weak:[{_id:{$in:[]}}]}];}
  return query;
 }
 export async function analytics(userId:string){
  await sweepExpired(userId);
- const [questions,sessions,states]=await Promise.all([Question.find(availableFilter).lean(),Session.find({userId}).lean(),QuestionState.find({userId,bookmarked:true}).lean()]);
+ const [questions,sessions,states]=await Promise.all([Question.find(availableFilter).select('subject topic statement').lean(),Session.find({userId}).lean(),QuestionState.find({userId,bookmarked:true}).lean()]);
  const {attempts,byQuestion,qMap,weak}=evidence(questions,sessions);
  const first=[...byQuestion.values()].map(a=>a[0]),correct=attempts.filter(a=>a.correct).length,firstCorrect=first.filter(a=>a.correct).length;
  const percent=(n:number,d:number)=>d?Math.round(100*n/d):0;
@@ -37,5 +41,12 @@ export async function analytics(userId:string){
  for(const [id,rows] of byQuestion){if(rows.length<2||!qMap.has(id))continue;const q=qMap.get(id)!;const topic=`${q.subject} / ${q.topic}`;const row=retests.get(topic)??{topic,first:0,recent:0,sample:0};row.first+=Number(rows[0].correct);row.recent+=Number(rows.at(-1)!.correct);row.sample++;retests.set(topic,row);}
  const summary=(s:any)=>({id:String(s._id),kind:s.kind,mode:s.mode,startedAt:s.startedAt,submittedAt:s.submittedAt,score:s.score,maxScore:s.maxScore,count:s.questionIds.length});
  const recent=[...sessions].sort((a,b)=>+new Date(b.startedAt)-+new Date(a.startedAt));
- return {totalQuestions:questions.length,uniqueAttempted:byQuestion.size,totalAttempts:attempts.length,accuracy:percent(correct,attempts.length),firstAccuracy:percent(firstCorrect,first.length),repeatAccuracy:percent(correct-firstCorrect,attempts.length-first.length),correctAnswers:correct,incorrectAnswers:attempts.length-correct,bookmarks:states.length,subjectProgress:subjects,weakTopics:weak.map(([,x])=>({topic:`${x.subject} / ${x.topic}`,attempted:x.unique,correct:x.correct})),weakTopicMinimumUnique:5,topMissedQuestions:missed,topicImprovement:[...retests.values()].filter(x=>x.sample>=3).map(x=>({...x,first:percent(x.first,x.sample),recent:percent(x.recent,x.sample)})),mockScores:sessions.filter(s=>s.kind==='mock'&&s.submittedAt).sort((a,b)=>+new Date(a.startedAt)-+new Date(b.startedAt)).map(s=>({date:s.startedAt,score:s.score,maxScore:s.maxScore,percentage:s.maxScore?Math.round((s.score??0)/s.maxScore*10000)/100:0})),recentSessions:recent.slice(0,6).map(summary),unfinishedSession:recent.find(s=>!s.submittedAt)?summary(recent.find(s=>!s.submittedAt)):null,practiceTimeMs:sessions.filter(s=>s.kind==='practice').reduce((n,s)=>n+s.answers.reduce((sum,a)=>sum+(a.timeMs??0),0),0)};
+ const review=reviewSummary(attempts,questions);
+ return {review:{due:review.due,scheduled:review.scheduled,graduated:review.graduated,nextDueAt:review.nextDueAt},totalQuestions:questions.length,uniqueAttempted:byQuestion.size,totalAttempts:attempts.length,accuracy:percent(correct,attempts.length),firstAccuracy:percent(firstCorrect,first.length),repeatAccuracy:percent(correct-firstCorrect,attempts.length-first.length),correctAnswers:correct,incorrectAnswers:attempts.length-correct,bookmarks:states.length,subjectProgress:subjects,weakTopics:weak.map(([,x])=>({topic:`${x.subject} / ${x.topic}`,attempted:x.unique,correct:x.correct})),weakTopicMinimumUnique:5,topMissedQuestions:missed,topicImprovement:[...retests.values()].filter(x=>x.sample>=3).map(x=>({...x,first:percent(x.first,x.sample),recent:percent(x.recent,x.sample)})),mockScores:sessions.filter(s=>s.kind==='mock'&&s.submittedAt).sort((a,b)=>+new Date(a.startedAt)-+new Date(b.startedAt)).map(s=>({date:s.startedAt,score:s.score,maxScore:s.maxScore,percentage:s.maxScore?Math.round((s.score??0)/s.maxScore*10000)/100:0})),recentSessions:recent.slice(0,6).map(summary),unfinishedSession:recent.find(s=>!s.submittedAt)?summary(recent.find(s=>!s.submittedAt)):null,practiceTimeMs:sessions.filter(s=>s.kind==='practice').reduce((n,s)=>n+s.answers.reduce((sum,a)=>sum+(a.timeMs??0),0),0)};
 }
+async function learnerData(userId:string){
+ await sweepExpired(userId);
+ return Promise.all([Question.find(availableFilter).select('subject topic statement').lean(),Session.find({userId}).select('kind submittedAt answers').lean()]);
+}
+export async function reviewQueue(userId:string,now=new Date()){const [questions,sessions]=await learnerData(userId);return reviewSummary(collectAttempts(sessions),questions,now);}
+export async function topicAnalytics(userId:string,now=new Date()){const [questions,sessions]=await learnerData(userId);return topicInsights(collectAttempts(sessions),questions,now);}

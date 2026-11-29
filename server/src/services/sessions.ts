@@ -34,7 +34,17 @@ export async function finalize(id:string,kind:'mock'|'practice',repeatIsError=tr
  throw new ApiError(409,'Session changed concurrently. Reload and try again.');
 }
 export async function readSession(id:string,userId:string){const s=await ensureSnapshots(id,userId);if(s.kind==='mock'&&!s.submittedAt&&s.deadline&&s.deadline.getTime()<=Date.now())return finalize(id,'mock',false,userId);return s;}
-export async function sweepExpired(userId?:string){const rows=await Session.find({...(userId?{userId}:{}),kind:'mock',submittedAt:null,deadline:{$lte:new Date()}}).select('_id').lean();for(const s of rows)await finalize(String(s._id),'mock',false);}
+const unfinalizable=new Set<string>();
+// One legacy mock that cannot be finalized (e.g. its questions were removed) must not
+// block the sweep for every other session or break that learner's history pages.
+export async function sweepExpired(userId?:string){
+ const rows=await Session.find({...(userId?{userId}:{}),kind:'mock',submittedAt:null,deadline:{$lte:new Date()}}).select('_id').lean();
+ for(const s of rows){
+  const id=String(s._id);
+  try{await finalize(id,'mock',false);}
+  catch(error){if(!(error instanceof ApiError))throw error;if(!unfinalizable.has(id)){unfinalizable.add(id);console.error(`Expired mock ${id} could not be finalized: ${error.message}`);}}
+ }
+}
 export async function updateAnswer(id:string,qid:string,input:{selectedKey?:string|null;marked?:boolean;submit:boolean;timeMs?:number},userId:string){
  for(let retry=0;retry<10;retry++){
   const s=await readSession(id,userId);if(s.submittedAt)throw new ApiError(409,'Session already submitted');
